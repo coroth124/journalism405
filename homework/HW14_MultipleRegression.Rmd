@@ -1,6 +1,6 @@
 ---
 title: "Multiple Regression Analysis: Maryland Voter Turnout"
-name: "YOUR NAME HERE"
+name: "Clare Roth"
 ---
 
 # Introduction
@@ -9,7 +9,7 @@ Multiple regression analysis is a statistical method used to understand the rela
 
 ```{r setup}
 library(tidyverse)
-#install.packages('corrplot')
+install.packages('corrplot')
 library(corrplot)
 ```
 
@@ -26,7 +26,7 @@ head(md_turnout)
 
 Before building our model, let's explore the data to understand the variables and their relationships. Examine the correlation matrix to see how the independent variables relate to each other and to the dependent variable (voter turnout). Which variables seem to be correlated? Are there any that are not correlated at all? Also look at the multiple scatterplots. Which variables seem to have a linear relationship with the dependent variable? Which do not?
 
-ANSWER HERE
+The independent variables show a moderate linear relationship with voter turnout. The percent that are unemployed, the population have negative correlations to voter turnout while all the other variables such as percent white, median age, income, and the percentage with a bachelors degree have positive correlations to voter turnout.  Those with high incomes probably have a bachelors degree therefore they could be correlated to one another. Larger counties such as Montgomery county, Price George's county, and Baltimore City are more racially diverse than other smaller more rural counties which shows a correlation between the population and the percentage of white people. There is no correlation between the percentage of those with a bachelors degrees in the county and the median age of the county as anyone can be the median age regardless of if they have completed college or not. There is also a very weak correlation between the amount of income and the percentage of white people in the county as Maryland has lots of high income diverse communities but also has a mixture of lower income mostly White rural areas. Percent unemployed and the percent with a bachelors degree have the most linear relationship while population and income seem to have the least likely linear relationship. 
 
 ```{r}
 # Summary statistics
@@ -87,7 +87,9 @@ The coefficients tell us the estimated effect of each independent variable on th
 
 Examine the output of the model, checking the coefficients, residuals, and overall model fit. How well does this multiple variable model predict turnout? Do any of the variables seem to be insignificant? Is this a useful model, based on what you've seen? Why?
 
-ANSWER HERE
+The model is strong as it explains about 80% of the variation in voter turnout. The residuals are  close to zero which means that the predictions are pretty accurate. Income, median age, and pct_white are the only statistically significant predictors. Population, education, and unemployment are not significant, meaning they don't add much to the model. This is a useful model as it explains most of the variation in turnout and is statistically significant as a whole. Removing the insignificant variables could make it even better.
+
+
 
 ```{r}
 # Build initial model with all predictors
@@ -101,19 +103,19 @@ summary(initial_model)
 
 Create three alternative models by adding or removing variables to see if we can improve the model's performance. Turnout will always be the dependent variable, but you should alter the independent variables by removing or adding some. Then compare the models using adjusted R-squared values. Are any of the models significantly better than the others?
 
-ANSWER HERE
+Turnout and pct_white have the most significance compared to when turnout is compared to income and population individually. 
 
 ```{r}
 # Model 2
-model2 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model2 <- lm(turnout ~ income, data = md_turnout)
 summary(model2)
 
 # Model 3
-model3 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model3 <- lm(turnout ~ pct_white , data = md_turnout)
 summary(model3)
 
 # Model 4
-model4 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model4 <- lm(turnout ~ population, data = md_turnout)
 summary(model4)
 
 # Compare models
@@ -141,4 +143,4 @@ ggplot(model_comparison, aes(x = reorder(Model, Adjusted_R_squared), y = Adjuste
 
 Without using the words "multiple regression model", describe how you could use this analysis to cover an election or voter participation story.
 
-ANSWER HERE
+This analysis could help identify which counties in Maryland are voting at higher or lower rates than expected based on multiple demographics. A county that has wealth and is highly educated may have a surprisingly low voter turnout could be interesting to look into as there might be things preventing people from getting to polling locations or from registering to vote. This analysis helps explain why different communities may have different levels of turnout around the state. 
