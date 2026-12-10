@@ -1,7 +1,7 @@
 ---
 title: "finalproject.Rmd"
 output: html_document
-Name: Clare Roth
+name: Clare Roth
 ---
 
 ```{r}
@@ -32,7 +32,8 @@ ev_data |>
   )
 ```
 ###
-This above, allows me to group my data dates by months to allow us to see the differences in sales of EV's from a month to month basis rather than year by year. The second piece of code showcases the number of records that cannot be assigned to a sale month which shows us that some of the electric vehicles sale dates in this data set are not accounted for which could mess with our end result. 
+
+This above, allows me to group my data dates by months to allow us to see the differences in sales of EV's from a month to month basis rather than year by year. The second piece of code showcases the number of records that cannot be assigned to a sale month which shows us that some of the electric vehicles sale dates in this data set that are not accounted for which could mess with our end result. 
 
 ```{r}
 # Adjust this cutoff when a more complete file becomes available.
@@ -71,8 +72,24 @@ monthly_comparison |>
   labs(x = "Sale Month", y = "Tesla Market Share (%)",
        title = "Tesla's Share of New BEV Transactions in Washington")
 ```
-###
-This code above allows me to filter through my dataset and highlight only the real new EV sales that were made. By filtering the data like this I am able to make sure that no illegitimate data skews my end result and that the information is accurate. The next bit of code calculates Tesla's monthly market share from 2024 through August 2026 which allows me to isolate Tesla's EV brand out of all the others and see how they have performed as a company during this duration when Musk has been involved more so in politics. The final bit of code in this section is a scatter plot of a linear regression to showcase the possible correlation of the months when these EV's were sold and the percentage of Tesla's market share over time. Comparing these values is important to see if my hypothesis of the demand for Tesla's increased or not over time since Musk became involved in U.S. politics is true or not. 
+###Explanation: 
+
+This graph shows the percentage of Tesla's market share over time. It shows that Tesla's market shares are on a small positive trend in early 2024 and rising to about 46% in mid-2026. Each point represents a single sale month and shows fluctuating data from 30 to 58 percent. This shows while Tesla's monthly share of Washington's EV market has recurring spikes and dips the average share is fairly stable over this 2 and a half year period. 
+
+```{r}
+monthly_comparison <- monthly_comparison |>
+  arrange(month) |>
+  mutate(month_num = row_number())
+
+tesla_model <- lm(tesla_share_pct ~ month_num, data = monthly_comparison)
+
+summary(tesla_model)
+```
+###Explanation:
+
+This regression shows Tesla's monthly EV market shares over 32 months. The month_num or the monthy change in Tesla's monthly EV market shares is an estimate of 0.09132 which points to a small upward tilt, the p-value of 0.513 is greater than our alpha of 0.05 which means that this data is not statistically significant. Because of this, the data shows no reliable growth or decline which means that Tesla's market share remained statistically stable over this 32 month time period. The Multiple R-squared of 0.01441 means that only 1.44% of the month variation of market share is explained by month_num or the passage of time rather than the 98.56% that is driven by outside factors like price cuts or EV tax incentives.
+
+
 
 ```{r}
 ###DISCLAIMER THIS LINE CHART WAS ADDED THROUGH USE OF AI here is the link: https://gemini.google.com/app/949c27cf2cb35c39?is_sa=1&is_sa=1&android-min-version=301356232&ios-min-version=322.0&campaign_id=bkws&utm_source=sem&utm_medium=paid-media&utm_campaign=bkws&pt=9008&mt=8&ct=p-growth-sem-bkws&gclsrc=aw.ds&gad_source=1&gad_campaignid=20108148196&gbraid=0AAAAApk5Bhl_9NiWobFPe_NncPOd4HyMx&gclid=Cj0KCQiAiJXYBhD_ARIsAAx2AHnQF1dtVWquDincWsbfQ8IQ-nrA2vlZwptXi4gg1xp_o82ToL-y_uYaAnE8EALw_wcB&pli=1 
@@ -95,6 +112,65 @@ ggplot(
   ) +
   theme_minimal()
 ```
-###
-The code above highlights two different graphs to compare the same months over the past few years and Tesla's market share percentage between 2024 and 2026.Comparing years allows me to see the differences a bit more clearly and if there has been any drastic changes over that time frame.  
+###Explanation: 
+
+Each year Tesla's market share steadily increases across each three month quarter with peaks in the final month of the quarter and drops sharply in the first month of the next quarter. The market share peaks in March, June, September, and December which shows how Tesla's end of the quarter delivery pushes and inventory incentives happen to hit quarterly targets. 
+
+There are dips in the months of January, April, July, and October immediately after each quarterly push. The most visible drop is in April and July when it drops by 30.3% in 2025 and 38.3% in 2024 in April and by 34.5% in 2025 and 41.5% in 2026 in July. 
+
+The first nine months of 2025 the green line is below the 2024 red line and hits a multiple year low of 30.3% in April 2025. Starting in October 2025 after the federal EV tax credit ended at the end of September of that year the green line breaks the usual October drop and staying flat around 47% instead of falling and suriging to 55.7% in December 2025. From January through August 2026 the blue 2026 line is above the 2025 line in every single month even beating 2024 January, Feburary, April, June, and August. 
+
+The quick 15 to 21 percentage point changes between the end of the quarter peaks such as during the months of March, June, and Decemeber and the start of the quarter dips such as in January, April, and July are why the simple straight line shown in the previous graph had such big monthly errors as 2025 dipped so low out of the 32 months and 2026 went back up to 2024 levels a straight line was averaged out over the 32 months to be almost flat.  
+
+```{r}
+# create quarterly totals
+quarterly <- ev_data |>
+  filter(
+    state == "WA",
+    new_or_used_vehicle == "New",
+    transaction_type == "Original Title",
+    clean_alternative_fuel_vehicle_type == "Battery Electric Vehicle (BEV)",
+    !is.na(sale_date),
+    sale_date >= as.Date("2023-01-01"),
+    sale_date < as.Date("2026-07-01")   # stop at the last complete quarter
+  ) |>
+  mutate(year = year(sale_date), qtr = quarter(sale_date)) |>
+  group_by(year, qtr) |>
+  summarise(
+    tesla = sum(str_to_upper(make) == "TESLA"),
+    total = n(),
+    tesla_share_pct = 100 * tesla / total,
+    .groups = "drop"
+  )
+  
+# make a chart
+quarterly |>
+  mutate(quarter_start = make_date(year, qtr * 3 - 2, 1)) |>
+  ggplot(aes(x = quarter_start, y = tesla_share_pct)) +
+  geom_line() +
+  geom_point() +
+  geom_vline(xintercept = as.Date("2025-10-01"), linetype = "dashed", color = "gray50") +
+  labs(
+    title = "Tesla's share of new BEV sales in Washington, by quarter",
+    subtitle = "Dashed line: federal EV tax credit ends",
+    x = NULL, y = "Tesla share (%)"
+  )
+
+# test one comparison
+q1 <- quarterly |> filter(qtr == 1, year %in% c(2024, 2025))
+prop.test(q1$tesla, q1$total)
+```
+###explanation: 
+This graph above, shows that between 2023 to early 2025 there was a steep decline in Tesla's market share starting at 54% and peaking in the second quarter of 2023 at 60%. Then it fell as other companies started making other alternative electric vehicles dropping in the first quarter of 2024 to about 48%. Where the federal EV tax credit is ended (shown by the dashed line) Tesla's market share jumped significantly back up to about 51% in the second quarter of 2026. The end of the tax credit helped Tesla's market share as competing auto companies might have relied more on the subsidy created by the tax credit and more Washington EV owners became Tesla owners. This drop from 2023 to early 2025 followed by the rise in the mid 2025 could be why my lm() model had a near-zero slope and the Multiple R-squared creates a constant flat line that averages out the steep drop and later recovery. 
+
+The actual market shares are seen to drop in Washington between the first quarter of 2024 and the first quarter of 2025. The first proportion sample estimates that Tesla captured about 48.6% of all new battery electric vehicle sales in the state in the first quarter of 2024. In the second proportion by the first quarter of 2025, Tesla's market share fell by 12.2 percentage points to 36.4%. The actual p-value is 0.00000000000000022 which is smaller than our alpha of 0.05 which shows that there is virtually no chance that this drop happened by accident. The X-squared value was 292.64 which is significantly higher than the threshold of 3.84 required for an X-squared value to be significant. This shows that there is a significant shift in the market share between the first quarter of 2024 and 2025. Based on the 95% confidence interval Tesla's true market share dropped between the two years is between 10.8 and 13.6 percentage points.   
+
+###Pitch
+I would like to pitch a story that sees how policy shifts, quarterly sale cycles, and competitors usage of federal subsidies transformed Washington states EV market. 
+
+My main findings were that there was a drop in Tesla's share of new BEV transactions in the state by 12.2 percentage points. After it's low in mid 2025, the company's share rebounded after the federal EV tax credits ended going back up to 51% by the second quarter of 2026. I also found that over the 32 months scope, a linear regression produced a nearly flat line. This averaged the opposing data of the steep drop in early 2025 and the sharp recovering in late 2025 and 2026. By grouping the data by months over the three year periods, I found that there is a continual 15 to 21 percentage point swing of Tesla's quarterly delivery pushes. The company's share peaks in March, June, September, and December and drops abruptly in January, April, July, and October consistently during each year. But following the federal EV tax credit's expiration, Tesla's share was flat instead of dropping and then going up in December 2025 outperforming every month of 2025 through August 2026. 
+
+Some of the limitations from my analysis was that my initial data had some sale dates missing. I also calculated a percentage after September of 2025 of the market share of Tesla's which does not tell us if Tesla sold more cars or if competing auto companies just did not do as well around that time. The data also does not factor in any outside electric vehicles that may be from residents that have yet to register their vehicles with the state.
+
+For my reporting plan I would like to look into whether Tesla's post September 2025 surge is from higher Tesla sales or from a smaller overall electric vehicle market. I would also like to find the exact number of missing sale dates from my data to see if there is any bias due to specific months or quarters. I would want to talk to Washington auto dealers and EV sales people to see if demand has increased or decreased since the expiration of the tax credit as well as auto industry analysts to explain why competing automakers may be more reliant on the federal tax credit than Tesla. I would also want to interview EV buyers in the Washington area that bought their cars around September 2025 to see how tax credits and quarterly promotions influence their purchase. Overall, we cannot be certain that Elon Musk's involvement in politics since 2023 accounted for this drop. 
 
